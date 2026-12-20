@@ -6,6 +6,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * ЭХЛЭЛИЙН тестүүд — ангиудын ДУНДААС авсан "аюулгүй" утгууд.
@@ -66,5 +69,62 @@ class TicketPricingTest {
     @DisplayName("finalPrice: 10 хүний бүлэг, энгийн өдөр 8500")
     void groupDiscountWeekday() {
         assertEquals(8500, tp.finalPrice(30, false, 10));
+    }
+
+    // ---- Хэсэг 3: test-design.md-ийн төлөвлөгөөнөөс (T2-T19) ----
+
+    @ParameterizedTest(name = "basePrice({0}) = {1}")
+    @CsvSource({
+        "0, 0",
+        "5, 0",
+        "6, 5000",
+        "17, 5000",
+        "18, 10000",
+        "64, 10000",
+        "65, 4000",
+        "120, 4000"
+    })
+    @DisplayName("basePrice: ангиудын зааг утгууд (T2-T9)")
+    void basePriceAtBoundaries(int age, int expected) {
+        assertEquals(expected, tp.basePrice(age));
+    }
+
+    @ParameterizedTest(name = "basePrice({0}) throws")
+    @ValueSource(ints = {-1, 121})
+    @DisplayName("basePrice: хүчингүй насны зааг (T1, T10)")
+    void basePriceInvalidAgeThrows(int age) {
+        assertThrows(IllegalArgumentException.class, () -> tp.basePrice(age));
+    }
+
+    @ParameterizedTest(name = "finalPrice({0}, {1}, {2}) = {3}")
+    @CsvSource({
+        "30, false, 1, 10000",
+        "30, false, 9, 10000",
+        "30, false, 10, 8500"
+    })
+    @DisplayName("finalPrice: groupSize-ийн зааг 1, 9, 10 (T12-T14)")
+    void finalPriceGroupSizeBoundaries(int age, boolean weekend, int groupSize, int expected) {
+        assertEquals(expected, tp.finalPrice(age, weekend, groupSize));
+    }
+
+    @ParameterizedTest(name = "finalPrice({0}, {1}, {2}) = {3}")
+    @CsvSource({
+        "30, true, 1, 12000",
+        "10, true, 1, 6000",
+        "70, true, 1, 4800"
+    })
+    @DisplayName("finalPrice: амралтын өдрийн яг 20% нэмэгдэл (T15-T17)")
+    void finalPriceWeekendSurcharge(int age, boolean weekend, int groupSize, int expected) {
+        assertEquals(expected, tp.finalPrice(age, weekend, groupSize));
+    }
+
+    @ParameterizedTest(name = "finalPrice({0}, {1}, {2}) = {3}")
+    @CsvSource({
+        "30, true, 10, 10200",
+        "70, true, 10, 4080"
+    })
+    @DisplayName("finalPrice: эхлээд нэмэгдэл, дараа нь хөнгөлөлт (T18-T19)")
+    void finalPriceSurchargeThenDiscount(int age, boolean weekend, int groupSize, int expected) {
+        assertEquals(expected, tp.finalPrice(age, weekend, groupSize));
     }
 }
